@@ -2,14 +2,17 @@
 // Tiempo.
 let minutos = 60; // Total de minutos y segundos que recorrerá el timer
 let segundos = 0;
-let mins = minutos; // Variables que controlarán el paso del tiempo
-let segs = segundos;
+let mins = 0; // Variables que controlarán el paso del tiempo
+let segs = 0;
 
 // Timer.
 const timer = document.querySelector(".fondoTimer");
 
 // Intervals.
 let intervalo;
+
+// Audio.
+const final = new Audio("./statics/media/finish.mp3");
 
 // FUNCIONES.
 // Función que grafica el timer.
@@ -53,12 +56,46 @@ function strTime( totalM, totalS, strMinutos=totalM, strSegundos=totalS  ) {
 
 }
 
+// Función que permite cronometrar el tiempo.
+function tiempoStopwatch() {
+    if(mins === minutos - 1 && segs === mins - 1 ) {
+
+        clearInterval( intervalo ); // Limpiando el intervalo.
+
+        timer.classList.add("timerEnd"); // Animación de cuando el timer llegó a 0.
+        
+        // Cambiando el icono del boton a Play.
+        start.children[0].classList.remove("fa-pause-circle"); 
+        start.children[0].classList.add("fa-play-circle");
+        
+        final.play(); // Sonido final.
+        
+        // Se elimina la clase de la animación
+        final.addEventListener("ended", ()=>{
+            timer.classList.remove("timerEnd")
+        });
+        
+        // Reiniciando el contador 
+        minutos = minutos;
+        segundos = segundos;                    
+        mins = 0;
+        segs = 0;
+    }   else if( segs === 59 ) {   // Manejo de los segundos y minutos.
+        
+        segs = 0;
+        mins++;
+        console.log(mins)
+        
+    } else {
+        // Sumando los segundos.
+        segs++
+    }
+
+    strTime(60, 0, mins, segs );
+}
+
 // Función que lleva el manejo del tiempo.
 function tiempoInterval() {
-    
-    // Audio.
-    const final = new Audio("./statics/media/finish.mp3");
-
     // Cuando el contador llegue a 0...
     if(mins === 0 && segs === 0) {
 
@@ -96,7 +133,6 @@ function tiempoInterval() {
     
     // Insertando el texto en el div del contador y poniendo parte grafica.
     strTime( minutos, segundos, mins, segs );
-   
 }
 
 // Función que cambia el tiempo total y reimprime el timer.
@@ -140,7 +176,8 @@ controles.addEventListener("click", (evento) => {
             start.children[0].classList.remove("fa-play-circle");
 
             // Intervalo del que depende TODO EL TIMER.
-            intervalo = setInterval( tiempoInterval ,1000 );
+            // intervalo = setInterval( tiempoInterval ,1000 );
+            intervalo = setInterval(tiempoStopwatch, 1000);
 
         } else if ( iconClasses.contains("fa-pause-circle") ){
 
