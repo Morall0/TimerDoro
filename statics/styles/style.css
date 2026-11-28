@@ -1,33 +1,58 @@
-body{
-    background-color: rgb(2, 0, 20);
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    font-family: sans-serif;
+:root {
+    --bg-base: #0b1020;
+    --bg-glow: rgba(45, 212, 191, 0.12);
+    --surface: #131b31;
+    --surface-elevated: #1c2745;
+    --surface-hover: #253359;
+    --border-subtle: rgba(148, 163, 184, 0.18);
+    --text-primary: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #2dd4bf;
+    --accent-hover: #5eead4;
+    --accent-glow: rgba(45, 212, 191, 0.3);
+    --accent-contrast: #062824;
+    --paused: #f59e0b;
+    --paused-glow: rgba(245, 158, 11, 0.28);
+    --danger: #fb7185;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* =TIMER
------------------------------------------------------------------------*/
-#timer {
-    width: 350px;
-    height: 350px;
-    background-color: yellowgreen;
-    border-radius: 50%;
-    position: fixed;
-    top: 15%;
-    left: 50%;
-    transform: translate(-50%);
-    overflow: hidden;
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-sans);
+    color: var(--text-primary);
+    background-color: var(--bg-base);
+    background-image: radial-gradient(circle at 50% 15%, var(--bg-glow), transparent 60%);
+}
+
+button,
+input {
+    font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--accent-hover);
+    outline-offset: 3px;
 }
 
 .centrado {
     display: flex;
     justify-content: center;
     align-items: center;
-}
-
-[hidden] {
-    display: none !important;
 }
 
 .icon {
@@ -37,13 +62,57 @@ body{
 }
 
 .icon-sm {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
 }
 
 .icon-lg {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
+}
+
+/* =HEADER
+-----------------------------------------------------------------------*/
+.top-bar {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+}
+
+.top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* =MAIN LAYOUT & TIMER
+-----------------------------------------------------------------------*/
+.app-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(20px, 3.5vh, 32px);
+    padding: 20px 16px 36px;
+}
+
+#timer {
+    position: relative;
+    width: min(330px, 82vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
 }
 
 .progress-ring {
@@ -56,53 +125,164 @@ body{
 
 .progress-track {
     fill: none;
-    stroke: rgba(255, 255, 255, 0.15);
-    stroke-width: 12;
+    stroke: rgba(148, 163, 184, 0.16);
+    stroke-width: 10;
 }
 
 .progress-bar {
     fill: none;
-    stroke: greenyellow;
-    stroke-width: 12;
+    stroke: var(--accent);
+    stroke-width: 10;
     stroke-linecap: round;
-    transition: stroke-dashoffset 0.3s linear;
+    transition: stroke-dashoffset 0.3s linear, stroke 0.25s ease, filter 0.25s ease;
 }
 
 .fondoTimer {
-    width: 290px;
-    height: 290px;
-    background-color: rgb(29, 29, 56);
+    width: 82%;
+    height: 82%;
     border-radius: 50%;
-    color: aliceblue;
-    font-size: 4em;
-    z-index: 10;
+    background: radial-gradient(circle at 35% 25%, #1a2442, var(--surface));
+    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45), 0 14px 36px rgba(0, 0, 0, 0.35);
+    color: var(--text-primary);
     flex-direction: column;
     gap: 6px;
+    z-index: 2;
+}
+
+.timer-time {
+    font-size: clamp(2.65rem, 11vw, 3.85rem);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+}
+
+.timer-time.is-hours {
+    font-size: clamp(1.95rem, 8.2vw, 2.75rem);
 }
 
 .timer-status {
-    font-size: 0.9rem;
-    color: rgba(240, 248, 255, 0.7);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    transition: color 0.25s ease;
+}
+
+#timer[data-state="running"] .progress-bar {
+    filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+
+#timer[data-state="running"] .timer-status {
+    color: var(--accent);
+}
+
+#timer[data-state="paused"] .progress-bar {
+    stroke: var(--paused);
+    filter: drop-shadow(0 0 8px var(--paused-glow));
+}
+
+#timer[data-state="paused"] .timer-status {
+    color: var(--paused);
+}
+
+#timer[data-state="finished"] .progress-track {
+    stroke: rgba(45, 212, 191, 0.32);
+}
+
+#timer[data-state="finished"] .timer-status {
+    color: var(--accent-hover);
+}
+
+/* =PRESETS
+-----------------------------------------------------------------------*/
+.presets {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.presetBtn {
+    padding: 8px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.presetBtn:hover {
+    background-color: var(--surface-hover);
+    color: var(--text-primary);
+    border-color: rgba(45, 212, 191, 0.45);
+}
+
+.presetBtn.is-active {
+    background-color: rgba(45, 212, 191, 0.16);
+    border-color: var(--accent);
+    color: var(--accent-hover);
+}
+
+.presetBtn:active {
+    transform: scale(0.96);
 }
 
 /* =CONTROLES
-----------------------------------------------------------------------*/
-.boton:hover {
-    cursor: pointer;
-    background-color: aliceblue;
+-----------------------------------------------------------------------*/
+#controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 3vw, 18px);
 }
 
 .boton {
-    height: 60px;
-    width: 60px;
+    height: 54px;
+    width: 54px;
     border-radius: 50%;
-    border: 0px;
-    background-color: greenyellow;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--surface-elevated);
+    color: var(--text-primary);
     display: inline-flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.top-actions .boton {
+    width: 44px;
+    height: 44px;
+}
+
+.boton:hover {
+    background-color: var(--surface-hover);
+    border-color: rgba(148, 163, 184, 0.35);
+}
+
+.boton:active {
+    transform: scale(0.95);
+}
+
+.boton-primary {
+    width: 68px;
+    height: 68px;
+    border: none;
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    box-shadow: 0 8px 24px var(--accent-glow);
+}
+
+.boton-primary:hover {
+    background-color: var(--accent-hover);
+    box-shadow: 0 10px 28px rgba(45, 212, 191, 0.42);
 }
 
 .btn-label {
@@ -111,175 +291,196 @@ body{
     line-height: 1;
 }
 
-#controls {
-    position: fixed;
-    display: flex;
-    width: 360px;
-    justify-content: space-around;
-    bottom: 20%;
-    left: 50%;
-    transform: translate(-50%);
-}
-
-#settings{
-    position: fixed;
-    top: 20px;
-    right: 20px;
-}
-
-#mute {
-    position: fixed;
-    top: 20px;
-    right: 95px;
-}
-
 /* =MODAL
-----------------------------------------------------------------------*/
+-----------------------------------------------------------------------*/
 .modalCont {
-    width: 100%;
-    height: 100%;
-    display: none;
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     z-index: 100;
-    background-color: rgba(1, 77, 55, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: rgba(6, 10, 22, 0.72);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 
 .modalCont.is-open {
-    display: block;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .modalWindow {
-    position: fixed;
+    width: min(400px, 100%);
+    padding: 24px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    background-color: var(--surface);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    color: var(--text-primary);
+    transform: translateY(10px) scale(0.97);
+    transition: transform 0.2s ease;
+}
+
+.modalCont.is-open .modalWindow {
+    transform: translateY(0) scale(1);
+}
+
+.modalHeader {
     display: flex;
-    flex-flow: column nowrap;
     align-items: center;
-    width: 400px;
-    min-height: 300px;
-    padding-bottom: 20px;
-    bottom: 50%;
-    left: 50%;
-    border: solid 10px greenyellow;
-    border-radius: 2em;
-    transform: translate(-50%, 50%);
-    background-color: rgb(29, 29, 56);
-    color: aliceblue;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 20px;
 }
 
-.presets {
-    position: fixed;
-    bottom: 31%;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.presetBtn {
-    padding: 6px 12px;
-    border: 1px solid greenyellow;
-    border-radius: 1em;
-    background-color: transparent;
-    color: aliceblue;
-    font-size: 0.85rem;
-    cursor: pointer;
-}
-
-.presetBtn:hover,
-.presetBtn.is-active {
-    background-color: greenyellow;
-    color: rgb(29, 29, 56);
+#configuracion {
+    margin: 0;
+    font-size: 1.35rem;
     font-weight: 700;
 }
 
+.btn-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--surface-elevated);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-close:hover {
+    background-color: rgba(251, 113, 133, 0.16);
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+/* =FORMULARIO E INPUTS
+-----------------------------------------------------------------------*/
 .modalForm {
     display: flex;
-    flex-flow: column nowrap;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     width: 100%;
 }
 
-.modalError {
-    min-height: 18px;
-    margin: 12px 16px 0;
-    color: #ff6b6b;
-    font-size: 0.9rem;
-    text-align: center;
+.inputGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
 }
 
-
-#configuracion {
-    margin-bottom: 0;
+.inputGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
 }
 
-/* =botones e inputs
-----------------------------------------------------------------------*/
 .inputTime {
-    margin-top: 25px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-size: 1.15rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.2s ease;
+}
+
+.inputTime:focus {
+    border-color: var(--accent);
 }
 
 .notifyOption {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 16px;
-    font-size: 0.9rem;
+    gap: 10px;
+    margin-top: 18px;
+    font-size: 0.92rem;
+    color: var(--text-primary);
     cursor: pointer;
 }
 
-.btn-close {
-    width: 35px;
-    height: 35px;
-    border-radius: 50%;
-    border: 0px;
-    background-color: greenyellow;
-    align-self:flex-end;
-    margin-top: 10px;
-    margin-right: 10px;
+.notifyOption input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
 }
 
-.btn-close:hover {
-    cursor: pointer;
-    background-color: crimson;
+.modalError {
+    min-height: 20px;
+    margin: 12px 0 0;
+    color: var(--danger);
+    font-size: 0.88rem;
+    text-align: center;
 }
 
 #aceptar {
-    color: rgb(29, 29, 56);
-    width: 100px;
-    height: 40px;
-    margin-top: 12px;
-    background-color: greenyellow;
+    width: 100%;
+    padding: 12px 16px;
+    margin-top: 10px;
+    background-color: var(--accent);
+    color: var(--accent-contrast);
     border: 0;
-    border-radius: 2em;
-    font-size: 17px;
-}
-
-#aceptar:hover{
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
     cursor: pointer;
-    background-color: aliceblue;
+    transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
-/*= ANIMACIONES DE TRANSICION
+#aceptar:hover {
+    background-color: var(--accent-hover);
+}
+
+#aceptar:active {
+    transform: scale(0.98);
+}
+
+/* =ANIMACIONES DE FINALIZACION
 -----------------------------------------------------------------------*/
-
 .timerEnd {
-    animation: fondoTimerTransition 1.2s ease 4;
+    animation: timerFinishPulse 0.9s ease-in-out 4;
 }
 
-@keyframes fondoTimerTransition {
-    0%{
-        width: 320px;
-        height: 320px;
-    } 
-    50%{
-        width: 340px;
-        height: 340px;
+@keyframes timerFinishPulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45), 0 0 0 0 var(--accent-glow);
     }
-    100%{
-        width: 320px;
-        height: 320px;
+    50% {
+        transform: scale(1.03);
+        box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45), 0 0 28px 8px var(--accent-glow);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress-bar,
+    .boton,
+    .presetBtn,
+    .modalCont,
+    .modalWindow {
+        transition: none;
+    }
+
+    .timerEnd {
+        animation: none;
     }
 }
