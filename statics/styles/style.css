@@ -173,6 +173,15 @@ body{
     margin-top: 25px;
 }
 
+.notifyOption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
 .btn-close {
     width: 35px;
     height: 35px;

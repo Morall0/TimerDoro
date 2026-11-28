@@ -3,6 +3,12 @@ const DEFAULT_MINUTES = 60;
 const ADD_MINUTES_STEP = 10;
 const SUBTRACT_MINUTES_STEP = 5;
 const TICK_INTERVAL_MS = 250;
+const BASE_TITLE = "TimerDoro";
+const STORAGE_KEYS = {
+    totalSeconds: "timerDoro.totalSeconds",
+    isMuted: "timerDoro.isMuted",
+    notificationsEnabled: "timerDoro.notificationsEnabled"
+};
 
 // ESTADO CENTRALIZADO.
 const state = {
@@ -10,6 +16,7 @@ const state = {
     remainingSeconds: DEFAULT_MINUTES * 60,
     isRunning: false,
     isMuted: false,
+    notificationsEnabled: false,
     endTimestamp: null,
     intervalId: null
 };
@@ -30,8 +37,41 @@ const presetsContainer = modalCont.querySelector(".presets");
 const configForm = document.getElementById("configForm");
 const inputMinutes = document.getElementById("inputMinutes");
 const inputSeconds = document.getElementById("inputSeconds");
+const notifyToggle = document.getElementById("notifyToggle");
 const modalError = document.getElementById("modalError");
 const settingsBtn = document.getElementById("settings");
+
+// PERSISTENCIA LOCAL.
+function readStorage(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        localStorage.setItem(key, String(value));
+    } catch {
+        // Ignorar errores de almacenamiento (modo privado o cuota excedida).
+    }
+}
+
+function loadPreferences() {
+    const savedTotal = Number(readStorage(STORAGE_KEYS.totalSeconds));
+    if (Number.isInteger(savedTotal) && savedTotal > 0) {
+        state.totalSeconds = savedTotal;
+        state.remainingSeconds = savedTotal;
+    }
+
+    state.isMuted = readStorage(STORAGE_KEYS.isMuted) === "true";
+
+    const savedNotifications = readStorage(STORAGE_KEYS.notificationsEnabled) === "true";
+    state.notificationsEnabled = savedNotifications &&
+        typeof Notification !== "undefined" &&
+        Notification.permission === "granted";
+}
 
 // AUDIO PRECARGADO.
 const finishAudio = new Audio("./statics/media/finish.mp3");
@@ -94,11 +134,24 @@ function renderMuteButton() {
     }
 }
 
+function renderDocumentTitle() {
+    if (state.remainingSeconds === 0 && !state.isRunning) {
+        document.title = `¡Tiempo! — ${BASE_TITLE}`;
+    } else if (state.isRunning) {
+        document.title = `${formatTime(state.remainingSeconds)} — ${BASE_TITLE}`;
+    } else if (state.remainingSeconds < state.totalSeconds) {
+        document.title = `(Pausa) ${formatTime(state.remainingSeconds)} — ${BASE_TITLE}`;
+    } else {
+        document.title = BASE_TITLE;
+    }
+}
+
 function render() {
     timerDisplay.innerText = formatTime(state.remainingSeconds);
     renderProgress();
     renderStartButton();
     renderMuteButton();
+    renderDocumentTitle();
 }
 
 // CONTROL DEL TEMPORIZADOR.
@@ -106,6 +159,24 @@ function clearTimerInterval() {
     if (state.intervalId !== null) {
         clearInterval(state.intervalId);
         state.intervalId = null;
+    }
+}
+
+function sendCompletionNotification() {
+    if (!state.notificationsEnabled || typeof Notification === "undefined") {
+        return;
+    }
+
+    if (Notification.permission !== "granted") {
+        return;
+    }
+
+    try {
+        new Notification(`¡Tiempo terminado! — ${BASE_TITLE}`, {
+            body: "Completaste tu meta de concentración."
+        });
+    } catch {
+        // Ignorar entornos donde Notification constructor no esté soportado directamente.
     }
 }
 
@@ -118,6 +189,8 @@ function triggerFinishEffects() {
         finishAudio.currentTime = 0;
         finishAudio.play().catch(() => {});
     }
+
+    sendCompletionNotification();
 }
 
 function completeTimer() {
@@ -207,6 +280,7 @@ function toggleMute() {
         finishAudio.pause();
         finishAudio.currentTime = 0;
     }
+    writeStorage(STORAGE_KEYS.isMuted, state.isMuted);
     renderMuteButton();
 }
 
@@ -217,6 +291,7 @@ function setTimerDuration(newTotalSeconds) {
     state.endTimestamp = null;
     state.totalSeconds = validSeconds;
     state.remainingSeconds = validSeconds;
+    writeStorage(STORAGE_KEYS.totalSeconds, state.totalSeconds);
     render();
 }
 
@@ -227,6 +302,7 @@ function adjustTimer(deltaSeconds) {
         if (state.isRunning && state.endTimestamp !== null) {
             state.endTimestamp += deltaSeconds * 1000;
         }
+        writeStorage(STORAGE_KEYS.totalSeconds, state.totalSeconds);
         render();
         return;
     }
@@ -241,10 +317,12 @@ function adjustTimer(deltaSeconds) {
     if (state.isRunning && state.endTimestamp !== null) {
         state.endTimestamp -= reduction * 1000;
     }
+    writeStorage(STORAGE_KEYS.totalSeconds, state.totalSeconds);
     render();
 }
 
 // INICIALIZACIÓN.
+loadPreferences();
 render();
 
 // EVENTOS DE CONTROLES.
@@ -324,6 +402,7 @@ function openModal() {
 
     inputMinutes.value = String(currentMins);
     inputSeconds.value = String(currentSecs);
+    notifyToggle.checked = state.notificationsEnabled;
     modalError.textContent = "";
     modalCont.style.display = "block";
     inputMinutes.focus();
@@ -335,9 +414,58 @@ function closeModal() {
     modalError.textContent = "";
 }
 
+function isEditableTarget(target) {
+    if (!target) {
+        return false;
+    }
+    const tag = target.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+}
+
 // EVENTOS DE MODAL.
 settingsBtn.addEventListener("click", openModal);
 closeModalBtn.addEventListener("click", closeModal);
+
+notifyToggle.addEventListener("change", () => {
+    if (!notifyToggle.checked) {
+        state.notificationsEnabled = false;
+        writeStorage(STORAGE_KEYS.notificationsEnabled, false);
+        modalError.textContent = "";
+        return;
+    }
+
+    if (typeof Notification === "undefined") {
+        notifyToggle.checked = false;
+        state.notificationsEnabled = false;
+        modalError.textContent = "Tu navegador no soporta notificaciones.";
+        return;
+    }
+
+    if (Notification.permission === "granted") {
+        state.notificationsEnabled = true;
+        writeStorage(STORAGE_KEYS.notificationsEnabled, true);
+        modalError.textContent = "";
+        return;
+    }
+
+    if (Notification.permission === "denied") {
+        notifyToggle.checked = false;
+        state.notificationsEnabled = false;
+        writeStorage(STORAGE_KEYS.notificationsEnabled, false);
+        modalError.textContent = "Permiso de notificaciones bloqueado en el navegador.";
+        return;
+    }
+
+    Notification.requestPermission().then((permission) => {
+        const granted = permission === "granted";
+        state.notificationsEnabled = granted;
+        notifyToggle.checked = granted;
+        writeStorage(STORAGE_KEYS.notificationsEnabled, granted);
+        if (!granted) {
+            modalError.textContent = "No se otorgó permiso para notificaciones.";
+        }
+    });
+});
 
 modalCont.addEventListener("click", (evento) => {
     if (evento.target === modalCont) {
@@ -374,5 +502,23 @@ configForm.addEventListener("submit", (evento) => {
 document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && isModalOpen()) {
         closeModal();
+        return;
+    }
+
+    if (isModalOpen() || isEditableTarget(evento.target)) {
+        return;
+    }
+
+    if (evento.ctrlKey || evento.metaKey || evento.altKey) {
+        return;
+    }
+
+    if (evento.code === "Space" || evento.key === " ") {
+        evento.preventDefault();
+        toggleTimer();
+    } else if (evento.key.toLowerCase() === "r") {
+        resetTimer();
+    } else if (evento.key.toLowerCase() === "m") {
+        toggleMute();
     }
 });
