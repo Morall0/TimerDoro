@@ -22,9 +22,12 @@ const startBtn = document.getElementById("start");
 const startIcon = startBtn.querySelector("i");
 
 const modalCont = document.getElementById("modalConfig");
-const modal = document.querySelector(".modalWindow");
+const closeModalBtn = modalCont.querySelector(".btn-close");
+const configForm = document.getElementById("configForm");
+const inputMinutes = document.getElementById("inputMinutes");
+const inputSeconds = document.getElementById("inputSeconds");
+const modalError = document.getElementById("modalError");
 const settingsBtn = document.getElementById("settings");
-const timeInputs = document.querySelectorAll(".inputTime");
 
 // AUDIO PRECARGADO.
 const finishAudio = new Audio("./statics/media/finish.mp3");
@@ -223,30 +226,98 @@ controlsContainer.addEventListener("click", (evento) => {
     }
 });
 
-// EVENTOS DE MODAL.
-settingsBtn.addEventListener("click", () => {
+// VALIDACIÓN Y CONTROL DE MODAL.
+function parseModalInput(inputEl) {
+    if (inputEl.validity && inputEl.validity.badInput) {
+        return { ok: false, error: "Ingresa solo números enteros válidos." };
+    }
+
+    const raw = inputEl.value.trim();
+    if (raw === "") {
+        return { ok: true, value: 0 };
+    }
+
+    if (!/^-?\d+$/.test(raw)) {
+        return { ok: false, error: "Ingresa solo números enteros válidos." };
+    }
+
+    const parsed = Number(raw);
+    if (parsed < 0) {
+        return { ok: false, error: "No se permiten valores negativos." };
+    }
+
+    return { ok: true, value: parsed };
+}
+
+function validateModalTime(minsInput, secsInput) {
+    const minsRes = parseModalInput(minsInput);
+    if (!minsRes.ok) {
+        return minsRes;
+    }
+
+    const secsRes = parseModalInput(secsInput);
+    if (!secsRes.ok) {
+        return secsRes;
+    }
+
+    if (secsRes.value > 59) {
+        return { ok: false, error: "Los segundos deben estar entre 0 y 59." };
+    }
+
+    const totalSeconds = minsRes.value * 60 + secsRes.value;
+    if (totalSeconds <= 0) {
+        return { ok: false, error: "El tiempo total debe ser mayor a 0 segundos." };
+    }
+
+    return { ok: true, totalSeconds };
+}
+
+function isModalOpen() {
+    return modalCont.style.display === "block";
+}
+
+function openModal() {
+    const currentMins = Math.floor(state.totalSeconds / 60);
+    const currentSecs = state.totalSeconds % 60;
+
+    inputMinutes.value = String(currentMins);
+    inputSeconds.value = String(currentSecs);
+    modalError.textContent = "";
     modalCont.style.display = "block";
+    inputMinutes.focus();
+    inputMinutes.select();
+}
+
+function closeModal() {
+    modalCont.style.display = "none";
+    modalError.textContent = "";
+}
+
+// EVENTOS DE MODAL.
+settingsBtn.addEventListener("click", openModal);
+closeModalBtn.addEventListener("click", closeModal);
+
+modalCont.addEventListener("click", (evento) => {
+    if (evento.target === modalCont) {
+        closeModal();
+    }
 });
 
-modal.addEventListener("click", (evento) => {
-    const closeClick = evento.target.closest(".btn-close");
+configForm.addEventListener("submit", (evento) => {
+    evento.preventDefault();
 
-    if (closeClick) {
-        modalCont.style.display = "none";
-    } else if (evento.target.id === "aceptar") {
-        const minutos = parseInt(timeInputs[0].value, 10);
-        const segundos = parseInt(timeInputs[1].value, 10);
+    const result = validateModalTime(inputMinutes, inputSeconds);
+    if (!result.ok) {
+        modalError.textContent = result.error;
+        return;
+    }
 
-        const nanString = (typeof minutos === "number" || typeof segundos === "number") &&
-            (!Number.isNaN(segundos) && !Number.isNaN(minutos)) &&
-            (segundos <= 60 && segundos >= 0 && minutos >= 0);
+    setTimerDuration(result.totalSeconds);
+    closeModal();
+});
 
-        if (nanString) {
-            setTimerDuration(minutos * 60 + segundos);
-        }
-
-        timeInputs[0].value = "";
-        timeInputs[1].value = "";
-        modalCont.style.display = "none";
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && isModalOpen()) {
+        closeModal();
     }
 });

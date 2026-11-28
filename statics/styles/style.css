@@ -107,7 +107,8 @@ body{
     flex-flow: column nowrap;
     align-items: center;
     width: 400px;
-    height: 300px;
+    min-height: 300px;
+    padding-bottom: 20px;
     bottom: 50%;
     left: 50%;
     border: solid 10px greenyellow;
@@ -115,6 +116,21 @@ body{
     transform: translate(-50%, 50%);
     background-color: rgb(29, 29, 56);
     color: aliceblue;
+}
+
+.modalForm {
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: center;
+    width: 100%;
+}
+
+.modalError {
+    min-height: 18px;
+    margin: 12px 16px 0;
+    color: #ff6b6b;
+    font-size: 0.9rem;
+    text-align: center;
 }
 
 
@@ -148,7 +164,7 @@ body{
     color: rgb(29, 29, 56);
     width: 100px;
     height: 40px;
-    margin-top: 25px;
+    margin-top: 12px;
     background-color: greenyellow;
     border: 0;
     border-radius: 2em;
