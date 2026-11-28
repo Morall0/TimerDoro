@@ -3,6 +3,8 @@ const DEFAULT_MINUTES = 60;
 const ADJUST_MINUTES_STEP = 5;
 const TICK_INTERVAL_MS = 250;
 const BASE_TITLE = "TimerDoro";
+const RING_RADIUS = 100;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const STORAGE_KEYS = {
     totalSeconds: "timerDoro.totalSeconds",
     isMuted: "timerDoro.isMuted",
@@ -21,14 +23,18 @@ const state = {
 };
 
 // ELEMENTOS DEL DOM.
+const timerContainer = document.getElementById("timer");
 const timerDisplay = document.querySelector(".fondoTimer");
-const progressBars = document.querySelectorAll(".progress");
-const progressHide = document.querySelector(".progress-hide");
+const timerTime = document.getElementById("timerTime");
+const timerStatus = document.getElementById("timerStatus");
+const progressBar = document.getElementById("progressBar");
 const controlsContainer = document.getElementById("controls");
 const startBtn = document.getElementById("start");
-const startIcon = startBtn.querySelector("i");
+const iconPlay = startBtn.querySelector(".icon-play");
+const iconPause = startBtn.querySelector(".icon-pause");
 const muteBtn = document.getElementById("mute");
-const muteIcon = muteBtn.querySelector("i");
+const iconVolumeOn = muteBtn.querySelector(".icon-volume-on");
+const iconVolumeOff = muteBtn.querySelector(".icon-volume-off");
 
 const modalCont = document.getElementById("modalConfig");
 const closeModalBtn = modalCont.querySelector(".btn-close");
@@ -105,41 +111,45 @@ function renderProgress() {
     const ratio = state.totalSeconds > 0
         ? Math.min(1, Math.max(0, state.remainingSeconds / state.totalSeconds))
         : 0;
-    const degrees = 360 - ratio * 360;
+    const offset = RING_CIRCUMFERENCE * (1 - ratio);
 
-    if (degrees >= 180) {
-        progressBars[0].style.transform = "rotate(180deg)";
-        progressBars[1].style.transform = `rotate(${degrees}deg)`;
-        progressHide.style.opacity = "0";
-    } else {
-        progressBars[0].style.transform = `rotate(${degrees}deg)`;
-        progressBars[1].style.transform = `rotate(${degrees}deg)`;
-        progressHide.style.opacity = "1";
+    progressBar.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
+    progressBar.style.strokeDashoffset = `${offset}`;
+}
+
+function renderTimerState() {
+    let visualState = "idle";
+    let statusText = "Listo";
+
+    if (state.remainingSeconds === 0 && !state.isRunning) {
+        visualState = "finished";
+        statusText = "¡Completado!";
+    } else if (state.isRunning) {
+        visualState = "running";
+        statusText = "Enfoque";
+    } else if (state.remainingSeconds < state.totalSeconds) {
+        visualState = "paused";
+        statusText = "Pausado";
     }
+
+    timerContainer.dataset.state = visualState;
+    timerStatus.textContent = statusText;
 }
 
 function renderStartButton() {
-    if (state.isRunning) {
-        startIcon.classList.remove("fa-play-circle");
-        startIcon.classList.add("fa-pause-circle");
-    } else {
-        startIcon.classList.remove("fa-pause-circle");
-        startIcon.classList.add("fa-play-circle");
-    }
+    iconPlay.hidden = state.isRunning;
+    iconPause.hidden = !state.isRunning;
+    const label = state.isRunning ? "Pausar temporizador" : "Iniciar temporizador";
+    startBtn.title = label;
+    startBtn.setAttribute("aria-label", label);
 }
 
 function renderMuteButton() {
-    if (state.isMuted) {
-        muteIcon.classList.remove("fa-volume-up");
-        muteIcon.classList.add("fa-volume-mute");
-        muteBtn.title = "Activar sonido";
-        muteBtn.setAttribute("aria-label", "Activar sonido");
-    } else {
-        muteIcon.classList.remove("fa-volume-mute");
-        muteIcon.classList.add("fa-volume-up");
-        muteBtn.title = "Silenciar alarma";
-        muteBtn.setAttribute("aria-label", "Silenciar alarma");
-    }
+    iconVolumeOn.hidden = state.isMuted;
+    iconVolumeOff.hidden = !state.isMuted;
+    const label = state.isMuted ? "Activar sonido" : "Silenciar alarma";
+    muteBtn.title = label;
+    muteBtn.setAttribute("aria-label", label);
 }
 
 function renderDocumentTitle() {
@@ -166,13 +176,14 @@ function renderPresets() {
 }
 
 function render() {
-    timerDisplay.innerText = formatTime(state.remainingSeconds);
+    timerTime.textContent = formatTime(state.remainingSeconds);
     if (state.remainingSeconds > 3600) {
-        timerDisplay.classList.add("is-hours");
+        timerTime.classList.add("is-hours");
     } else {
-        timerDisplay.classList.remove("is-hours");
+        timerTime.classList.remove("is-hours");
     }
     renderProgress();
+    renderTimerState();
     renderStartButton();
     renderMuteButton();
     renderPresets();
@@ -418,7 +429,7 @@ function validateModalTime(minsInput, secsInput) {
 }
 
 function isModalOpen() {
-    return modalCont.style.display === "block";
+    return modalCont.classList.contains("is-open");
 }
 
 function openModal() {
@@ -429,13 +440,15 @@ function openModal() {
     inputSeconds.value = String(currentSecs);
     notifyToggle.checked = state.notificationsEnabled;
     modalError.textContent = "";
-    modalCont.style.display = "block";
+    modalCont.classList.add("is-open");
+    modalCont.setAttribute("aria-hidden", "false");
     inputMinutes.focus();
     inputMinutes.select();
 }
 
 function closeModal() {
-    modalCont.style.display = "none";
+    modalCont.classList.remove("is-open");
+    modalCont.setAttribute("aria-hidden", "true");
     modalError.textContent = "";
 }
 

@@ -5,67 +5,112 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="statics/styles/style.css">
-    <link rel="stylesheet" href="libs/fontawesome-free-5.15.4-web/css/all.css">
     <title>TimerDoro</title>
 </head>
 <body>
-    <!-- Settings & Mute -->
-    <button id="mute" class="boton" title="Silenciar alarma" aria-label="Silenciar alarma">
-        <i class="fas fa-volume-up fa-2x"></i>
-    </button>
-    <button id="settings" class="boton" title="Configuración" aria-label="Configuración">
-        <i class="fas fa-cog fa-3x"></i>
-    </button>
-
-    <!-- Timer principal -->
-    <div id="timer" class="centrado">
-        <div class="progress"></div>
-        <div class="progress"></div>
-        <div class="progress-hide"></div>
-        <div class="fondoTimer centrado">
+    <header class="top-bar">
+        <span class="brand">TimerDoro</span>
+        <div class="top-actions">
+            <button type="button" id="mute" class="boton" title="Silenciar alarma" aria-label="Silenciar alarma">
+                <svg class="icon icon-volume-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg class="icon icon-volume-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+            </button>
+            <button type="button" id="settings" class="boton" title="Configuración" aria-label="Configuración">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
         </div>
-    </div>
+    </header>
 
-    <!-- Presets rápidos -->
-    <div class="presets" id="presets" aria-label="Duraciones predefinidas">
-        <button type="button" class="presetBtn" data-preset-minutes="5">5m</button>
-        <button type="button" class="presetBtn" data-preset-minutes="25">25m</button>
-        <button type="button" class="presetBtn" data-preset-minutes="50">50m</button>
-        <button type="button" class="presetBtn" data-preset-minutes="60">60m</button>
-    </div>
+    <main class="app-main">
+        <!-- Timer principal -->
+        <section id="timer" class="centrado" data-state="idle" aria-label="Temporizador">
+            <svg class="progress-ring" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="progress-track" cx="110" cy="110" r="100"></circle>
+                <circle class="progress-bar" id="progressBar" cx="110" cy="110" r="100"></circle>
+            </svg>
+            <div class="fondoTimer centrado">
+                <span id="timerTime" class="timer-time" role="timer">60:00</span>
+                <span id="timerStatus" class="timer-status">Listo</span>
+            </div>
+        </section>
 
-    <!-- Controles -->
-    <div id="controls" class="centrado">
-        <button class="btn-lssMins boton" id="lssMins" data-action="decrease" title="Restar 5 minutos" aria-label="Restar 5 minutos">
-            <i class="btn-lssMins fas fa-lg fa-minus-circle"></i>
-            <span class="btn-label">-5m</span>
-        </button>
-        <button class="btn-start boton" id="start" data-action="toggle" title="Iniciar o pausar" aria-label="Iniciar o pausar">
-            <i class="btn-start fas fa-3x fa-play-circle"></i>
-        </button>
-        <button class="btn-reset boton" id="reset" data-action="reset" title="Reiniciar temporizador" aria-label="Reiniciar temporizador">
-            <i class="fas fa-2x fa-redo-alt"></i>
-        </button>
-        <button class="btn-addMins boton" id="addMins" data-action="increase" title="Sumar 5 minutos" aria-label="Sumar 5 minutos">
-            <i class="btn-addMins fas fa-lg fa-plus-circle"></i>
-            <span class="btn-label">+5m</span>
-        </button>
-    </div>
+        <!-- Presets rápidos -->
+        <div class="presets" id="presets" role="group" aria-label="Duraciones predefinidas">
+            <button type="button" class="presetBtn" data-preset-minutes="5">5m</button>
+            <button type="button" class="presetBtn" data-preset-minutes="25">25m</button>
+            <button type="button" class="presetBtn" data-preset-minutes="50">50m</button>
+            <button type="button" class="presetBtn" data-preset-minutes="60">60m</button>
+        </div>
 
-    <div class="modalCont" id="modalConfig">
+        <!-- Controles -->
+        <div id="controls" class="centrado">
+            <button type="button" class="btn-lssMins boton" id="lssMins" data-action="decrease" title="Restar 5 minutos" aria-label="Restar 5 minutos">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span class="btn-label">-5m</span>
+            </button>
+            <button type="button" class="btn-start boton boton-primary" id="start" data-action="toggle" title="Iniciar o pausar" aria-label="Iniciar temporizador">
+                <svg class="icon icon-lg icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <svg class="icon icon-lg icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+                    <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                    <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                </svg>
+            </button>
+            <button type="button" class="btn-reset boton" id="reset" data-action="reset" title="Reiniciar temporizador" aria-label="Reiniciar temporizador">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="1 4 1 10 7 10"></polyline>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+            </button>
+            <button type="button" class="btn-addMins boton" id="addMins" data-action="increase" title="Sumar 5 minutos" aria-label="Sumar 5 minutos">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span class="btn-label">+5m</span>
+            </button>
+        </div>
+    </main>
+
+    <div class="modalCont" id="modalConfig" role="dialog" aria-modal="true" aria-labelledby="configuracion" aria-hidden="true">
         <div class="modalWindow">
-            <button type="button" class="btn-close" title="Cerrar"><i class="fas fa-times-circle fa-2x"></i></button>
-            <h1 id="configuracion">Configuración</h1>
+            <div class="modalHeader">
+                <h1 id="configuracion">Configuración</h1>
+                <button type="button" class="btn-close" title="Cerrar" aria-label="Cerrar configuración">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
             <form id="configForm" class="modalForm" novalidate>
-                <label>Minutos :
-                    <input id="inputMinutes" class="inputTime" type="number" min="0" step="1" placeholder="0">
-                </label>
-                <label>Segundos:
-                    <input id="inputSeconds" class="inputTime" type="number" min="0" max="59" step="1" placeholder="0">
-                </label>
-                <label class="notifyOption">
+                <div class="inputGrid">
+                    <label class="inputGroup" for="inputMinutes">
+                        <span>Minutos</span>
+                        <input id="inputMinutes" class="inputTime" type="number" min="0" step="1" placeholder="0">
+                    </label>
+                    <label class="inputGroup" for="inputSeconds">
+                        <span>Segundos</span>
+                        <input id="inputSeconds" class="inputTime" type="number" min="0" max="59" step="1" placeholder="0">
+                    </label>
+                </div>
+                <label class="notifyOption" for="notifyToggle">
                     <input type="checkbox" id="notifyToggle">
-                    Notificación al finalizar
+                    <span>Notificación al finalizar</span>
                 </label>
                 <p id="modalError" class="modalError" role="alert"></p>
                 <button type="submit" id="aceptar">Aceptar</button>
