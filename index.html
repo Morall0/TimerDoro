@@ -9,7 +9,7 @@
 </head>
 <body>
     <header class="top-bar">
-        <span class="brand">TimerDoro</span>
+        <span class="brand">Timer<span class="brand-accent">Doro</span></span>
         <div class="top-actions">
             <button type="button" id="mute" class="boton" title="Silenciar alarma" aria-label="Silenciar alarma">
                 <svg class="icon icon-volume-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -17,7 +17,7 @@
                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                     <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
                 </svg>
-                <svg class="icon icon-volume-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                <svg class="icon icon-volume-off is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                     <line x1="23" y1="9" x2="17" y2="15"></line>
                     <line x1="17" y1="9" x2="23" y2="15"></line>
@@ -36,6 +36,12 @@
         <!-- Timer principal -->
         <section id="timer" class="centrado" data-state="idle" aria-label="Temporizador">
             <svg class="progress-ring" viewBox="0 0 220 220" aria-hidden="true">
+                <defs>
+                    <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" class="ring-stop-start"></stop>
+                        <stop offset="100%" class="ring-stop-end"></stop>
+                    </linearGradient>
+                </defs>
                 <circle class="progress-track" cx="110" cy="110" r="100"></circle>
                 <circle class="progress-bar" id="progressBar" cx="110" cy="110" r="100"></circle>
             </svg>
@@ -65,7 +71,7 @@
                 <svg class="icon icon-lg icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <polygon points="6 4 20 12 6 20 6 4"></polygon>
                 </svg>
-                <svg class="icon icon-lg icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+                <svg class="icon icon-lg icon-pause is-hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <rect x="6" y="4" width="4" height="16" rx="1"></rect>
                     <rect x="14" y="4" width="4" height="16" rx="1"></rect>
                 </svg>

@@ -15,11 +15,13 @@ const STORAGE_KEYS = {
 const state = {
     totalSeconds: DEFAULT_MINUTES * 60,
     remainingSeconds: DEFAULT_MINUTES * 60,
+    remainingMs: DEFAULT_MINUTES * 60 * 1000,
     isRunning: false,
     isMuted: false,
     notificationsEnabled: false,
     endTimestamp: null,
-    intervalId: null
+    intervalId: null,
+    rafId: null
 };
 
 // ELEMENTOS DEL DOM.
@@ -69,6 +71,7 @@ function loadPreferences() {
     if (Number.isInteger(savedTotal) && savedTotal > 0) {
         state.totalSeconds = savedTotal;
         state.remainingSeconds = savedTotal;
+        state.remainingMs = savedTotal * 1000;
     }
 
     state.isMuted = readStorage(STORAGE_KEYS.isMuted) === "true";
@@ -108,8 +111,9 @@ function formatTime(totalSeconds) {
 }
 
 function renderProgress() {
-    const ratio = state.totalSeconds > 0
-        ? Math.min(1, Math.max(0, state.remainingSeconds / state.totalSeconds))
+    const totalMs = state.totalSeconds * 1000;
+    const ratio = totalMs > 0
+        ? Math.min(1, Math.max(0, state.remainingMs / totalMs))
         : 0;
     const offset = RING_CIRCUMFERENCE * (1 - ratio);
 
@@ -137,16 +141,17 @@ function renderTimerState() {
 }
 
 function renderStartButton() {
-    iconPlay.hidden = state.isRunning;
-    iconPause.hidden = !state.isRunning;
+    iconPlay.classList.toggle("is-hidden", state.isRunning);
+    iconPause.classList.toggle("is-hidden", !state.isRunning);
     const label = state.isRunning ? "Pausar temporizador" : "Iniciar temporizador";
     startBtn.title = label;
     startBtn.setAttribute("aria-label", label);
 }
 
 function renderMuteButton() {
-    iconVolumeOn.hidden = state.isMuted;
-    iconVolumeOff.hidden = !state.isMuted;
+    iconVolumeOn.classList.toggle("is-hidden", state.isMuted);
+    iconVolumeOff.classList.toggle("is-hidden", !state.isMuted);
+    muteBtn.classList.toggle("is-muted", state.isMuted);
     const label = state.isMuted ? "Activar sonido" : "Silenciar alarma";
     muteBtn.title = label;
     muteBtn.setAttribute("aria-label", label);
@@ -191,10 +196,14 @@ function render() {
 }
 
 // CONTROL DEL TEMPORIZADOR.
-function clearTimerInterval() {
+function clearTimerLoops() {
     if (state.intervalId !== null) {
         clearInterval(state.intervalId);
         state.intervalId = null;
+    }
+    if (state.rafId !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
     }
 }
 
@@ -230,33 +239,48 @@ function triggerFinishEffects() {
 }
 
 function completeTimer() {
-    clearTimerInterval();
+    clearTimerLoops();
     state.isRunning = false;
     state.endTimestamp = null;
+    state.remainingMs = 0;
     state.remainingSeconds = 0;
     render();
     triggerFinishEffects();
 }
 
-function tickTimer() {
+function syncTimerFromClock() {
     if (!state.isRunning || state.endTimestamp === null) {
         return;
     }
 
-    const msLeft = state.endTimestamp - Date.now();
+    const msLeft = Math.max(0, state.endTimestamp - Date.now());
+    state.remainingMs = msLeft;
     const nextRemaining = Math.max(0, Math.ceil(msLeft / 1000));
 
-    if (nextRemaining === state.remainingSeconds) {
-        return;
-    }
-
-    state.remainingSeconds = nextRemaining;
-    if (state.remainingSeconds === 0) {
+    if (nextRemaining === 0) {
         completeTimer();
         return;
     }
 
-    render();
+    if (nextRemaining !== state.remainingSeconds) {
+        state.remainingSeconds = nextRemaining;
+        render();
+    } else {
+        renderProgress();
+    }
+}
+
+function scheduleAnimationFrame() {
+    if (!state.isRunning || typeof requestAnimationFrame !== "function") {
+        return;
+    }
+
+    state.rafId = requestAnimationFrame(() => {
+        syncTimerFromClock();
+        if (state.isRunning) {
+            scheduleAnimationFrame();
+        }
+    });
 }
 
 function startTimer() {
@@ -264,8 +288,9 @@ function startTimer() {
         return;
     }
 
-    if (state.remainingSeconds <= 0) {
+    if (state.remainingSeconds <= 0 || state.remainingMs <= 0) {
         state.remainingSeconds = state.totalSeconds;
+        state.remainingMs = state.totalSeconds * 1000;
     }
 
     if (state.remainingSeconds <= 0) {
@@ -273,8 +298,9 @@ function startTimer() {
     }
 
     state.isRunning = true;
-    state.endTimestamp = Date.now() + state.remainingSeconds * 1000;
-    state.intervalId = setInterval(tickTimer, TICK_INTERVAL_MS);
+    state.endTimestamp = Date.now() + state.remainingMs;
+    state.intervalId = setInterval(syncTimerFromClock, TICK_INTERVAL_MS);
+    scheduleAnimationFrame();
     render();
 }
 
@@ -284,11 +310,11 @@ function pauseTimer() {
     }
 
     if (state.endTimestamp !== null) {
-        const msLeft = state.endTimestamp - Date.now();
-        state.remainingSeconds = Math.max(0, Math.ceil(msLeft / 1000));
+        state.remainingMs = Math.max(0, state.endTimestamp - Date.now());
+        state.remainingSeconds = Math.max(0, Math.ceil(state.remainingMs / 1000));
     }
 
-    clearTimerInterval();
+    clearTimerLoops();
     state.isRunning = false;
     state.endTimestamp = null;
     render();
@@ -303,10 +329,11 @@ function toggleTimer() {
 }
 
 function resetTimer() {
-    clearTimerInterval();
+    clearTimerLoops();
     state.isRunning = false;
     state.endTimestamp = null;
     state.remainingSeconds = state.totalSeconds;
+    state.remainingMs = state.totalSeconds * 1000;
     render();
 }
 
@@ -322,18 +349,20 @@ function toggleMute() {
 
 function setTimerDuration(newTotalSeconds) {
     const validSeconds = Math.max(1, Math.floor(newTotalSeconds));
-    clearTimerInterval();
+    clearTimerLoops();
     state.isRunning = false;
     state.endTimestamp = null;
     state.totalSeconds = validSeconds;
     state.remainingSeconds = validSeconds;
+    state.remainingMs = validSeconds * 1000;
     writeStorage(STORAGE_KEYS.totalSeconds, state.totalSeconds);
     render();
 }
 
 function adjustTimer(deltaSeconds) {
     if (deltaSeconds > 0) {
-        state.remainingSeconds += deltaSeconds;
+        state.remainingMs += deltaSeconds * 1000;
+        state.remainingSeconds = Math.ceil(state.remainingMs / 1000);
         state.totalSeconds += deltaSeconds;
         if (state.isRunning && state.endTimestamp !== null) {
             state.endTimestamp += deltaSeconds * 1000;
@@ -348,7 +377,8 @@ function adjustTimer(deltaSeconds) {
         return;
     }
 
-    state.remainingSeconds -= reduction;
+    state.remainingMs = Math.max(1000, state.remainingMs - reduction * 1000);
+    state.remainingSeconds = Math.ceil(state.remainingMs / 1000);
     state.totalSeconds = Math.max(state.remainingSeconds, state.totalSeconds - reduction);
     if (state.isRunning && state.endTimestamp !== null) {
         state.endTimestamp -= reduction * 1000;

@@ -23,7 +23,8 @@
     box-sizing: border-box;
 }
 
-[hidden] {
+[hidden],
+.is-hidden {
     display: none !important;
 }
 
@@ -134,7 +135,11 @@ input:focus-visible {
     stroke: var(--accent);
     stroke-width: 10;
     stroke-linecap: round;
-    transition: stroke-dashoffset 0.3s linear, stroke 0.25s ease, filter 0.25s ease;
+    transition: stroke-dashoffset 0.35s ease-out, stroke 0.25s ease, filter 0.25s ease;
+}
+
+#timer[data-state="running"] .progress-bar {
+    transition: stroke 0.25s ease, filter 0.25s ease;
 }
 
 .fondoTimer {
