@@ -78,7 +78,7 @@ body{
 #controls {
     position: fixed;
     display: flex;
-    width: 350px;
+    width: 360px;
     justify-content: space-around;
     bottom: 20%;
     left: 50%;
@@ -89,6 +89,12 @@ body{
     position: fixed;
     top: 20px;
     right: 20px;
+}
+
+#mute {
+    position: fixed;
+    top: 20px;
+    right: 95px;
 }
 
 /* =MODAL
@@ -116,6 +122,29 @@ body{
     transform: translate(-50%, 50%);
     background-color: rgb(29, 29, 56);
     color: aliceblue;
+}
+
+.presets {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.presetBtn {
+    padding: 6px 12px;
+    border: 1px solid greenyellow;
+    border-radius: 1em;
+    background-color: transparent;
+    color: aliceblue;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.presetBtn:hover {
+    background-color: greenyellow;
+    color: rgb(29, 29, 56);
 }
 
 .modalForm {

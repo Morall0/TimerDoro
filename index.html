@@ -9,8 +9,13 @@
     <title>TimerDoro</title>
 </head>
 <body>
-    <!-- Settings -->
-    <button id="settings" class="boton"><i class="fas fa-cog fa-3x"></i></button>
+    <!-- Settings & Mute -->
+    <button id="mute" class="boton" title="Silenciar alarma" aria-label="Silenciar alarma">
+        <i class="fas fa-volume-up fa-2x"></i>
+    </button>
+    <button id="settings" class="boton" title="Configuración" aria-label="Configuración">
+        <i class="fas fa-cog fa-3x"></i>
+    </button>
 
     <!-- Timer principal -->
     <div id="timer" class="centrado">
@@ -29,6 +34,9 @@
         <button class="btn-start boton" id="start" data-action="toggle" title="Iniciar o pausar">
             <i class="btn-start fas fa-3x fa-play-circle"></i>
         </button>
+        <button class="btn-reset boton" id="reset" data-action="reset" title="Reiniciar temporizador" aria-label="Reiniciar temporizador">
+            <i class="fas fa-2x fa-redo-alt"></i>
+        </button>
         <button class="btn-addMins boton" id="addMins" data-action="increase" title="Sumar 10 minutos">
             <i class="btn-addMins fas fa-3x fa-plus-circle"></i>
         </button>
@@ -38,6 +46,12 @@
         <div class="modalWindow">
             <button type="button" class="btn-close" title="Cerrar"><i class="fas fa-times-circle fa-2x"></i></button>
             <h1 id="configuracion">Configuración</h1>
+            <div class="presets" aria-label="Duraciones predefinidas">
+                <button type="button" class="presetBtn" data-preset-minutes="5">5 min</button>
+                <button type="button" class="presetBtn" data-preset-minutes="25">25 min</button>
+                <button type="button" class="presetBtn" data-preset-minutes="50">50 min</button>
+                <button type="button" class="presetBtn" data-preset-minutes="60">60 min</button>
+            </div>
             <form id="configForm" class="modalForm" novalidate>
                 <label>Minutos :
                     <input id="inputMinutes" class="inputTime" type="number" min="0" step="1" placeholder="0">

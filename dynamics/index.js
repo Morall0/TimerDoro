@@ -9,6 +9,7 @@ const state = {
     totalSeconds: DEFAULT_MINUTES * 60,
     remainingSeconds: DEFAULT_MINUTES * 60,
     isRunning: false,
+    isMuted: false,
     endTimestamp: null,
     intervalId: null
 };
@@ -20,9 +21,12 @@ const progressHide = document.querySelector(".progress-hide");
 const controlsContainer = document.getElementById("controls");
 const startBtn = document.getElementById("start");
 const startIcon = startBtn.querySelector("i");
+const muteBtn = document.getElementById("mute");
+const muteIcon = muteBtn.querySelector("i");
 
 const modalCont = document.getElementById("modalConfig");
 const closeModalBtn = modalCont.querySelector(".btn-close");
+const presetsContainer = modalCont.querySelector(".presets");
 const configForm = document.getElementById("configForm");
 const inputMinutes = document.getElementById("inputMinutes");
 const inputSeconds = document.getElementById("inputSeconds");
@@ -76,10 +80,25 @@ function renderStartButton() {
     }
 }
 
+function renderMuteButton() {
+    if (state.isMuted) {
+        muteIcon.classList.remove("fa-volume-up");
+        muteIcon.classList.add("fa-volume-mute");
+        muteBtn.title = "Activar sonido";
+        muteBtn.setAttribute("aria-label", "Activar sonido");
+    } else {
+        muteIcon.classList.remove("fa-volume-mute");
+        muteIcon.classList.add("fa-volume-up");
+        muteBtn.title = "Silenciar alarma";
+        muteBtn.setAttribute("aria-label", "Silenciar alarma");
+    }
+}
+
 function render() {
     timerDisplay.innerText = formatTime(state.remainingSeconds);
     renderProgress();
     renderStartButton();
+    renderMuteButton();
 }
 
 // CONTROL DEL TEMPORIZADOR.
@@ -95,8 +114,10 @@ function triggerFinishEffects() {
     void timerDisplay.offsetWidth;
     timerDisplay.classList.add("timerEnd");
 
-    finishAudio.currentTime = 0;
-    finishAudio.play().catch(() => {});
+    if (!state.isMuted) {
+        finishAudio.currentTime = 0;
+        finishAudio.play().catch(() => {});
+    }
 }
 
 function completeTimer() {
@@ -172,6 +193,23 @@ function toggleTimer() {
     }
 }
 
+function resetTimer() {
+    clearTimerInterval();
+    state.isRunning = false;
+    state.endTimestamp = null;
+    state.remainingSeconds = state.totalSeconds;
+    render();
+}
+
+function toggleMute() {
+    state.isMuted = !state.isMuted;
+    if (state.isMuted) {
+        finishAudio.pause();
+        finishAudio.currentTime = 0;
+    }
+    renderMuteButton();
+}
+
 function setTimerDuration(newTotalSeconds) {
     const validSeconds = Math.max(1, Math.floor(newTotalSeconds));
     clearTimerInterval();
@@ -219,12 +257,16 @@ controlsContainer.addEventListener("click", (evento) => {
     const action = button.dataset.action;
     if (action === "toggle") {
         toggleTimer();
+    } else if (action === "reset") {
+        resetTimer();
     } else if (action === "increase") {
         adjustTimer(ADD_MINUTES_STEP * 60);
     } else if (action === "decrease") {
         adjustTimer(-SUBTRACT_MINUTES_STEP * 60);
     }
 });
+
+muteBtn.addEventListener("click", toggleMute);
 
 // VALIDACIÓN Y CONTROL DE MODAL.
 function parseModalInput(inputEl) {
@@ -299,6 +341,19 @@ closeModalBtn.addEventListener("click", closeModal);
 
 modalCont.addEventListener("click", (evento) => {
     if (evento.target === modalCont) {
+        closeModal();
+    }
+});
+
+presetsContainer.addEventListener("click", (evento) => {
+    const presetBtn = evento.target.closest("button[data-preset-minutes]");
+    if (!presetBtn) {
+        return;
+    }
+
+    const minutes = Number(presetBtn.dataset.presetMinutes);
+    if (Number.isInteger(minutes) && minutes > 0) {
+        setTimerDuration(minutes * 60);
         closeModal();
     }
 });
