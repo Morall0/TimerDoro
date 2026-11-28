@@ -1,7 +1,6 @@
 // CONSTANTES.
 const DEFAULT_MINUTES = 60;
-const ADD_MINUTES_STEP = 10;
-const SUBTRACT_MINUTES_STEP = 5;
+const ADJUST_MINUTES_STEP = 5;
 const TICK_INTERVAL_MS = 250;
 const BASE_TITLE = "TimerDoro";
 const STORAGE_KEYS = {
@@ -33,7 +32,8 @@ const muteIcon = muteBtn.querySelector("i");
 
 const modalCont = document.getElementById("modalConfig");
 const closeModalBtn = modalCont.querySelector(".btn-close");
-const presetsContainer = modalCont.querySelector(".presets");
+const presetsContainer = document.getElementById("presets");
+const presetButtons = presetsContainer.querySelectorAll("button[data-preset-minutes]");
 const configForm = document.getElementById("configForm");
 const inputMinutes = document.getElementById("inputMinutes");
 const inputSeconds = document.getElementById("inputSeconds");
@@ -88,6 +88,14 @@ timerDisplay.addEventListener("animationend", () => {
 // FORMATEO Y RENDERIZADO.
 function formatTime(totalSeconds) {
     const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+
+    if (safeSeconds > 3600) {
+        const hours = Math.floor(safeSeconds / 3600);
+        const mins = Math.floor((safeSeconds % 3600) / 60);
+        const secs = safeSeconds % 60;
+        return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
     const mins = Math.floor(safeSeconds / 60);
     const secs = safeSeconds % 60;
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
@@ -146,11 +154,28 @@ function renderDocumentTitle() {
     }
 }
 
+function renderPresets() {
+    presetButtons.forEach((btn) => {
+        const presetSeconds = Number(btn.dataset.presetMinutes) * 60;
+        if (state.totalSeconds === presetSeconds) {
+            btn.classList.add("is-active");
+        } else {
+            btn.classList.remove("is-active");
+        }
+    });
+}
+
 function render() {
     timerDisplay.innerText = formatTime(state.remainingSeconds);
+    if (state.remainingSeconds > 3600) {
+        timerDisplay.classList.add("is-hours");
+    } else {
+        timerDisplay.classList.remove("is-hours");
+    }
     renderProgress();
     renderStartButton();
     renderMuteButton();
+    renderPresets();
     renderDocumentTitle();
 }
 
@@ -338,9 +363,9 @@ controlsContainer.addEventListener("click", (evento) => {
     } else if (action === "reset") {
         resetTimer();
     } else if (action === "increase") {
-        adjustTimer(ADD_MINUTES_STEP * 60);
+        adjustTimer(ADJUST_MINUTES_STEP * 60);
     } else if (action === "decrease") {
-        adjustTimer(-SUBTRACT_MINUTES_STEP * 60);
+        adjustTimer(-ADJUST_MINUTES_STEP * 60);
     }
 });
 
@@ -482,7 +507,6 @@ presetsContainer.addEventListener("click", (evento) => {
     const minutes = Number(presetBtn.dataset.presetMinutes);
     if (Number.isInteger(minutes) && minutes > 0) {
         setTimerDuration(minutes * 60);
-        closeModal();
     }
 });
 
