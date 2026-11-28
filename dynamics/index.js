@@ -1,212 +1,252 @@
-// VARIBALES GLOBALES.
-// Tiempo.
-let minutos = 60; // Total de minutos y segundos que recorrerá el timer
-let segundos = 0;
-let mins = minutos; // Variables que controlarán el paso del tiempo
-let segs = segundos;
+// CONSTANTES.
+const DEFAULT_MINUTES = 60;
+const ADD_MINUTES_STEP = 10;
+const SUBTRACT_MINUTES_STEP = 5;
+const TICK_INTERVAL_MS = 250;
 
-// Timer.
-const timer = document.querySelector(".fondoTimer");
+// ESTADO CENTRALIZADO.
+const state = {
+    totalSeconds: DEFAULT_MINUTES * 60,
+    remainingSeconds: DEFAULT_MINUTES * 60,
+    isRunning: false,
+    endTimestamp: null,
+    intervalId: null
+};
 
-// Intervals.
-let intervalo;
+// ELEMENTOS DEL DOM.
+const timerDisplay = document.querySelector(".fondoTimer");
+const progressBars = document.querySelectorAll(".progress");
+const progressHide = document.querySelector(".progress-hide");
+const controlsContainer = document.getElementById("controls");
+const startBtn = document.getElementById("start");
+const startIcon = startBtn.querySelector("i");
 
-// FUNCIONES.
-// Función que grafica el timer.
-function strTime( totalM, totalS, strMinutos=totalM, strSegundos=totalS  ) {
-
-    let tiempo; // Variable que contendra el tiempo ya formateado.
-    
-    // Variables calculo grados.
-    let tiempoGrafico = (totalM * 60) + totalS;
-    let tiempoGrados = (strMinutos * 60) + strSegundos;
-
-    // Variables de divs del progress circle.
-    const progress = document.querySelectorAll('.progress');
-    const progressHide =  document.querySelector('.progress-hide');
-    
-    // LOGICA DE EL PROGRESS CIRCLE ---------------------------------------
-    tiempoGrados = (tiempoGrados / tiempoGrafico) * 360;
-    tiempoGrados = 360-tiempoGrados; //Grados de acuerdo al tiempo.
-
-    progress.forEach( element => {
-        element.style.transform = `rotate(${ tiempoGrados }deg)`;
-        if( tiempoGrados >= 180 ) {
-            progress[0].style.transform = `rotate(180deg)`;
-            progressHide.style.opacity = '0';
-        } else {
-            progressHide.style.opacity = '1';
-        }
-    });
-
-    // LÓGICA DEL FORMATO DEL TIEMPO ---------------------------------------
-    if ( strMinutos < 10 && strSegundos < 10 ) 
-        tiempo = `0${strMinutos}:0${strSegundos}`;
-    else if( strMinutos < 10 && strSegundos > 9 )
-        tiempo = `0${strMinutos}:${strSegundos}`;
-    else if( strMinutos > 9 && strSegundos < 10 )
-        tiempo = `${strMinutos}:0${strSegundos}`;
-    else 
-        tiempo = `${strMinutos}:${strSegundos}`;
-
-    timer.innerText = tiempo;
-
-}
-
-// Función que lleva el manejo del tiempo.
-function tiempoInterval() {
-    
-    // Audio.
-    const final = new Audio("./statics/media/finish.mp3");
-
-    // Cuando el contador llegue a 0...
-    if(mins === 0 && segs === 0) {
-
-        clearInterval( intervalo ); // Limpiando el intervalo.
-
-        timer.classList.add("timerEnd"); // Animación de cuando el timer llegó a 0.
-        
-        // Cambiando el icono del boton a Play.
-        start.children[0].classList.remove("fa-pause-circle"); 
-        start.children[0].classList.add("fa-play-circle");
-        
-        final.play(); // Sonido final.
-        
-        // Se elimina la clase de la animación
-        final.addEventListener("ended", ()=>{
-            timer.classList.remove("timerEnd")
-        });
-        
-        // Reiniciando el contador 
-        minutos = minutos;
-        segundos = segundos;                    
-        mins = minutos;
-        segs = segundos;
-        
-    } else if( segs === 0 ) {   // Manejo de los segundos y minutos.
-        
-        segs = 60;
-        mins--;
-        
-    } else {
-        // Restando los segundos.
-        segs--;
-        segs = segs === -1? 0:segs;
-    }
-    
-    // Insertando el texto en el div del contador y poniendo parte grafica.
-    strTime( minutos, segundos, mins, segs );
-   
-}
-
-// Función que cambia el tiempo total y reimprime el timer.
-function cambiaTiempo (newMins, newSegs) {
-
-    minutos = newMins;
-    segundos = newSegs;
-    mins = minutos;
-    segs = segundos;
-    strTime(minutos, segundos);
-
-}
-
-strTime(minutos, segundos); //Inicializacion del timer y el circulo de progreso.
-
-// Botones
-let controles = document.getElementById("controls");
-let start = document.getElementById("start");
-
-/* EVENTOS de controles.
----------------------------------------------------------------------------------*/
-controles.addEventListener("click", (evento) => {
-
-    // Constante que guarda el estado de los botones (-1 si no fue tocado)
-    const ControlBtn = [
-        evento.target.className.indexOf("lssMins"),
-        evento.target.className.indexOf("start"), 
-        evento.target.className.indexOf("addMins")
-    ];
-    
-    // Evento boton inicio/pausa.
-    if ( ControlBtn[1] !== -1 ) {
-
-        let iconClasses = start.children[0].classList; //Obtiene las clases del botón.
-
-        // Condicional para determinar play y pause del interval.
-        if( iconClasses.contains("fa-play-circle") ) {
-
-            // Cambiando el icono del botón a Pausar.
-            start.children[0].classList.add("fa-pause-circle"); 
-            start.children[0].classList.remove("fa-play-circle");
-
-            // Intervalo del que depende TODO EL TIMER.
-            intervalo = setInterval( tiempoInterval ,1000 );
-
-        } else if ( iconClasses.contains("fa-pause-circle") ){
-
-            // Limpiando el intervalo para la pausa.
-            clearInterval( intervalo );
-
-            // Cambiando el icono del boton a Play.
-            start.children[0].classList.remove("fa-pause-circle"); 
-            start.children[0].classList.add("fa-play-circle");
-
-        }
-
-    } else if( ControlBtn[2] != -1 ) { // Evento boton de añadir minutos
-
-        minutos += 10; // Añadiendo 10 minutos a variable de control del tiempo.  
-        mins += 10; // Añadiendo 10 minutos al timer.
-        
-        // Insertando el texto en el div del contador y poniendo parte grafica.
-        strTime( minutos, segundos, mins, segs );
-    
-    } else if( ControlBtn[0] != -1 ) { // Evento boton de quitar minutos
-
-        minutos = mins>=5? minutos - 5:minutos; // Restando 5 minutos a variable de control del tiempo.
-        mins = mins>=5? mins - 5:mins; // Restando 5 minutos al timer.  
-        
-        // Insertando el texto en el div del contador y poniendo parte grafica.
-        strTime( minutos, segundos, mins, segs );
-    
-    }
-    
-});
-
-/* EVENTOS de modal.
----------------------------------------------------------------------------------*/
-const modalCont = document.getElementById('modalConfig');
-const modal = document.getElementsByClassName('modalWindow')[0]; 
-
+const modalCont = document.getElementById("modalConfig");
+const modal = document.querySelector(".modalWindow");
 const settingsBtn = document.getElementById("settings");
+const timeInputs = document.querySelectorAll(".inputTime");
 
-settingsBtn.addEventListener('click', ()=>{
-    modalCont.style.display = 'block';
+// AUDIO PRECARGADO.
+const finishAudio = new Audio("./statics/media/finish.mp3");
+finishAudio.preload = "auto";
+
+finishAudio.addEventListener("ended", () => {
+    timerDisplay.classList.remove("timerEnd");
 });
 
-modal.addEventListener('click', (evento) => {
-    
-    const closeClick = (evento.target.classList.contains('btn-close') || evento.target.classList.contains('fa-times-circle')); // clic icono o btn = true
-    
-    if  (closeClick){ // Si presiona en cerrar
+timerDisplay.addEventListener("animationend", () => {
+    timerDisplay.classList.remove("timerEnd");
+});
 
-      modalCont.style.display = 'none';  
-      
-    } else if (evento.target.id === 'aceptar') { // Si presiona en aceptar
+// FORMATEO Y RENDERIZADO.
+function formatTime(totalSeconds) {
+    const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+    const mins = Math.floor(safeSeconds / 60);
+    const secs = safeSeconds % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
 
-        const minutos = parseInt(document.getElementsByClassName('inputTime')[0].value);
-        const segundos = parseInt(document.getElementsByClassName('inputTime')[1].value);
-        
-        const nanString = (typeof minutos === "number" || typeof segundos === "number") && (segundos !== NaN && minutos !== NaN) && (segundos <= 60 && segundos >= 0 && minutos >= 0);
+function renderProgress() {
+    const ratio = state.totalSeconds > 0
+        ? Math.min(1, Math.max(0, state.remainingSeconds / state.totalSeconds))
+        : 0;
+    const degrees = 360 - ratio * 360;
 
-        if(nanString) { // Validación de no vacío y no letras
-            cambiaTiempo(minutos, segundos);
+    if (degrees >= 180) {
+        progressBars[0].style.transform = "rotate(180deg)";
+        progressBars[1].style.transform = `rotate(${degrees}deg)`;
+        progressHide.style.opacity = "0";
+    } else {
+        progressBars[0].style.transform = `rotate(${degrees}deg)`;
+        progressBars[1].style.transform = `rotate(${degrees}deg)`;
+        progressHide.style.opacity = "1";
+    }
+}
+
+function renderStartButton() {
+    if (state.isRunning) {
+        startIcon.classList.remove("fa-play-circle");
+        startIcon.classList.add("fa-pause-circle");
+    } else {
+        startIcon.classList.remove("fa-pause-circle");
+        startIcon.classList.add("fa-play-circle");
+    }
+}
+
+function render() {
+    timerDisplay.innerText = formatTime(state.remainingSeconds);
+    renderProgress();
+    renderStartButton();
+}
+
+// CONTROL DEL TEMPORIZADOR.
+function clearTimerInterval() {
+    if (state.intervalId !== null) {
+        clearInterval(state.intervalId);
+        state.intervalId = null;
+    }
+}
+
+function triggerFinishEffects() {
+    timerDisplay.classList.remove("timerEnd");
+    void timerDisplay.offsetWidth;
+    timerDisplay.classList.add("timerEnd");
+
+    finishAudio.currentTime = 0;
+    finishAudio.play().catch(() => {});
+}
+
+function completeTimer() {
+    clearTimerInterval();
+    state.isRunning = false;
+    state.endTimestamp = null;
+    state.remainingSeconds = 0;
+    render();
+    triggerFinishEffects();
+}
+
+function tickTimer() {
+    if (!state.isRunning || state.endTimestamp === null) {
+        return;
+    }
+
+    const msLeft = state.endTimestamp - Date.now();
+    const nextRemaining = Math.max(0, Math.ceil(msLeft / 1000));
+
+    if (nextRemaining === state.remainingSeconds) {
+        return;
+    }
+
+    state.remainingSeconds = nextRemaining;
+    if (state.remainingSeconds === 0) {
+        completeTimer();
+        return;
+    }
+
+    render();
+}
+
+function startTimer() {
+    if (state.isRunning) {
+        return;
+    }
+
+    if (state.remainingSeconds <= 0) {
+        state.remainingSeconds = state.totalSeconds;
+    }
+
+    if (state.remainingSeconds <= 0) {
+        return;
+    }
+
+    state.isRunning = true;
+    state.endTimestamp = Date.now() + state.remainingSeconds * 1000;
+    state.intervalId = setInterval(tickTimer, TICK_INTERVAL_MS);
+    render();
+}
+
+function pauseTimer() {
+    if (!state.isRunning) {
+        return;
+    }
+
+    if (state.endTimestamp !== null) {
+        const msLeft = state.endTimestamp - Date.now();
+        state.remainingSeconds = Math.max(0, Math.ceil(msLeft / 1000));
+    }
+
+    clearTimerInterval();
+    state.isRunning = false;
+    state.endTimestamp = null;
+    render();
+}
+
+function toggleTimer() {
+    if (state.isRunning) {
+        pauseTimer();
+    } else {
+        startTimer();
+    }
+}
+
+function setTimerDuration(newTotalSeconds) {
+    const validSeconds = Math.max(1, Math.floor(newTotalSeconds));
+    clearTimerInterval();
+    state.isRunning = false;
+    state.endTimestamp = null;
+    state.totalSeconds = validSeconds;
+    state.remainingSeconds = validSeconds;
+    render();
+}
+
+function adjustTimer(deltaSeconds) {
+    if (deltaSeconds > 0) {
+        state.remainingSeconds += deltaSeconds;
+        state.totalSeconds += deltaSeconds;
+        if (state.isRunning && state.endTimestamp !== null) {
+            state.endTimestamp += deltaSeconds * 1000;
+        }
+        render();
+        return;
+    }
+
+    const reduction = Math.abs(deltaSeconds);
+    if (state.remainingSeconds <= reduction) {
+        return;
+    }
+
+    state.remainingSeconds -= reduction;
+    state.totalSeconds = Math.max(state.remainingSeconds, state.totalSeconds - reduction);
+    if (state.isRunning && state.endTimestamp !== null) {
+        state.endTimestamp -= reduction * 1000;
+    }
+    render();
+}
+
+// INICIALIZACIÓN.
+render();
+
+// EVENTOS DE CONTROLES.
+controlsContainer.addEventListener("click", (evento) => {
+    const button = evento.target.closest("button[data-action]");
+    if (!button) {
+        return;
+    }
+
+    const action = button.dataset.action;
+    if (action === "toggle") {
+        toggleTimer();
+    } else if (action === "increase") {
+        adjustTimer(ADD_MINUTES_STEP * 60);
+    } else if (action === "decrease") {
+        adjustTimer(-SUBTRACT_MINUTES_STEP * 60);
+    }
+});
+
+// EVENTOS DE MODAL.
+settingsBtn.addEventListener("click", () => {
+    modalCont.style.display = "block";
+});
+
+modal.addEventListener("click", (evento) => {
+    const closeClick = evento.target.closest(".btn-close");
+
+    if (closeClick) {
+        modalCont.style.display = "none";
+    } else if (evento.target.id === "aceptar") {
+        const minutos = parseInt(timeInputs[0].value, 10);
+        const segundos = parseInt(timeInputs[1].value, 10);
+
+        const nanString = (typeof minutos === "number" || typeof segundos === "number") &&
+            (!Number.isNaN(segundos) && !Number.isNaN(minutos)) &&
+            (segundos <= 60 && segundos >= 0 && minutos >= 0);
+
+        if (nanString) {
+            setTimerDuration(minutos * 60 + segundos);
         }
 
-        // Reiniciando el input y quitando el modal
-        document.getElementsByClassName('inputTime')[0].value = "";
-        document.getElementsByClassName('inputTime')[1].value = "";
-        modalCont.style.display = 'none';
-
-    } 
+        timeInputs[0].value = "";
+        timeInputs[1].value = "";
+        modalCont.style.display = "none";
+    }
 });
